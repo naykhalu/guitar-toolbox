@@ -17,6 +17,11 @@
   .song-item b{font-size:17px}.song-item span{color:#9CA3AF;font-size:13px;display:block;margin-top:2px}
   pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:16px;line-height:1.75;background:#0B1120;padding:16px;border-radius:12px;overflow-x:auto}
   .chord{color:#FBBF24;font-weight:800}
+  #songBody{white-space:normal;font-family:inherit}
+  .lyric-line{margin:0 0 14px;line-height:1.5;font-size:18px}
+  .seg{display:inline-block;vertical-align:bottom}
+  .seg .ch-top{display:block;color:#FBBF24;font-weight:800;font-size:15px;min-height:20px;line-height:20px;white-space:nowrap}
+  .seg .ly{display:block;white-space:pre-wrap}
   .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
   .btn{padding:10px 16px;border-radius:10px;border:1px solid #374151;background:#374151;color:#fff;font-weight:700;cursor:pointer}
   .btn.primary{background:#F59E0B;color:#111827;border-color:#F59E0B}
@@ -66,6 +71,7 @@
         <b id="transposeVal">0</b>
         <button class="btn" onclick="transpose(1)">+</button>
         <button class="btn" id="scrollBtn" onclick="toggleScroll()">▶ Auto-scroll</button>
+        <span>Speed</span><input type="range" id="scrollSpeed" min="1" max="10" value="3" style="width:110px">
       </div>
       <div class="row" id="barControls" style="display:none">
         <button class="btn primary" id="barPlayBtn" onclick="toggleBarPlay()">▶ Play bars</button>
@@ -146,14 +152,23 @@ function shiftChord(ch,n){
 }
 function renderSong(){
   if(!curSong) return;
-  const body=curSong.body.replace(/\[([^\]]+)\]/g,(m,ch)=>{
-    const shown=transposeBy?shiftChord(ch,transposeBy):ch;
-    return '<span class="chord">'+shown+'</span>';
-  });
-  document.getElementById('songBody').innerHTML=body;
+  const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
+  const html=curSong.body.split('\n').map(line=>{
+    if(!line.trim()) return '<div class="lyric-line">&nbsp;</div>';
+    const parts=line.split(/\[([^\]]+)\]/);
+    // parts: [text, chord, text, chord, text...]
+    let out='<div class="lyric-line">';
+    if(parts[0]) out+='<span class="seg"><span class="ch-top"></span><span class="ly">'+esc(parts[0])+'</span></span>';
+    for(let i=1;i<parts.length;i+=2){
+      const ch=transposeBy?shiftChord(parts[i],transposeBy):parts[i];
+      const text=parts[i+1]||'';
+      out+='<span class="seg"><span class="ch-top">'+esc(ch)+'</span><span class="ly">'+esc(text||' ')+'</span></span>';
+    }
+    return out+'</div>';
+  }).join('');
+  document.getElementById('songBody').innerHTML=html;
   document.getElementById('transposeVal').textContent=(transposeBy>0?'+':'')+transposeBy;
 }
-
 /* ---------- Bar view (chords by bar, BPM playback) ---------- */
 let barTimer=null, barIdx=0, barBeat=0;
 function renderBars(){
@@ -211,7 +226,7 @@ function transpose(n){ transposeBy+=n; renderSong(); renderBars(); }
 function toggleScroll(){ scrollTimer?stopScroll():startScroll(); }
 function startScroll(){
   document.getElementById('scrollBtn').textContent='⏸ Auto-scroll';
-  scrollTimer=setInterval(()=>window.scrollBy(0,1),50);
+  scrollTimer=setInterval(()=>window.scrollBy(0,1),Math.max(8,120-(+document.getElementById('scrollSpeed').value)*11));
 }
 function stopScroll(){
   clearInterval(scrollTimer); scrollTimer=null;

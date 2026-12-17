@@ -2,24 +2,6 @@
 // Add songs here (or ask pwagyi to convert a photo/screenshot to text).
 const SONGS = [
   {
-    title: "မြေနီလမ်း",
-    artist: "ဘိုဖြူ",
-    key: "G",
-    bpm: 90,
-    beats: 4,
-    sections: [
-      { name: "Intro (Kb + drum)", bars: ["G","C","G","G"] },
-      { name: "Intro (All)", bars: ["G","C","G","G","G","C","G","G"] },
-      { name: "Verse 1", bars: ["G","G","G","G","G","G","G","F"] }
-    ],
-    body: `Verse 1:
-[G]အမြင်အာရုံတွေမှာ ကပ်ညိတွယ်ဆဲပါ
-[G]ဟိုအရင်အချိန်တွေရဲ့ အတိတ်အသစ်ပြန်လာ
-[G]ခြေသံတစ်စုံတစ်ရာရယ် မကြားမိပါလား အိပ်မက်
-[G]ဟောင်းလေးက နိုးခွင့်ပြုပါ [F]
-(ပုံထဲမှာ ဒီအထိပဲ ပါပါတယ် — BPM က ခန့်မှန်း 90 ထားထားတယ်၊ အမှန်သိရင် ပြင်ပေးပါမယ်)`
-  },
-  {
     title: "ဆုတောင်းခဲ့ဖူးတယ်မိငယ်",
     artist: "စိုင်းထီးဆိုင် (ရေး/ဆို - ဆွန်ကျဲအို)",
     key: "G",
