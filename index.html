@@ -34,6 +34,14 @@
   .beat-dots i{width:22px;height:22px;border-radius:50%;background:#374151}
   .beat-dots i.on{background:#F59E0B}
   .hidden{display:none}
+  .bar-sec{color:#F87171;font-weight:900;font-size:20px;margin:20px 0 10px}
+  .bar-grid{display:grid;grid-template-columns:repeat(4,1fr);gap:10px}
+  @media(max-width:560px){.bar-grid{grid-template-columns:repeat(2,1fr)}}
+  .bar-box{border:1px solid #4B5563;border-radius:10px;padding:14px 12px;background:#111827;display:flex;align-items:center;gap:10px}
+  .bar-box .ch{color:#A78BFA;font-weight:900;font-size:22px;min-width:34px}
+  .bar-box .dots{color:#9CA3AF;letter-spacing:6px;font-size:15px}
+  .bar-box.playing{border-color:#F59E0B;background:#451A03}
+  .bar-box .dots b{color:#F59E0B}
 </style>
 </head>
 <body>
@@ -59,6 +67,11 @@
         <button class="btn" onclick="transpose(1)">+</button>
         <button class="btn" id="scrollBtn" onclick="toggleScroll()">▶ Auto-scroll</button>
       </div>
+      <div class="row" id="barControls" style="display:none">
+        <button class="btn primary" id="barPlayBtn" onclick="toggleBarPlay()">▶ Play bars</button>
+        <span>BPM</span><input type="number" id="songBpm" min="40" max="220" style="width:76px;padding:9px;border-radius:8px;border:1px solid #374151;background:#111827;color:#fff">
+      </div>
+      <div id="barView"></div>
       <pre id="songBody"></pre>
     </div>
   </section>
@@ -140,15 +153,61 @@ function renderSong(){
   document.getElementById('songBody').innerHTML=body;
   document.getElementById('transposeVal').textContent=(transposeBy>0?'+':'')+transposeBy;
 }
+
+/* ---------- Bar view (chords by bar, BPM playback) ---------- */
+let barTimer=null, barIdx=0, barBeat=0;
+function renderBars(){
+  const bv=document.getElementById('barView');
+  const bc=document.getElementById('barControls');
+  if(!curSong||!curSong.sections){ bv.innerHTML=''; bc.style.display='none'; return; }
+  bc.style.display='flex';
+  document.getElementById('songBpm').value=curSong.bpm||90;
+  const beats=curSong.beats||4;
+  let html='', idx=0;
+  curSong.sections.forEach(sec=>{
+    html+='<div class="bar-sec">'+sec.name+'</div><div class="bar-grid">';
+    sec.bars.forEach(ch=>{
+      const shown=transposeBy?shiftChord(ch,transposeBy):ch;
+      html+='<div class="bar-box" data-bar="'+(idx++)+'"><span class="ch">'+shown+'</span><span class="dots">'+'○'.repeat(Math.max(0,beats-1))+'</span></div>';
+    });
+    html+='</div>';
+  });
+  bv.innerHTML=html;
+}
+function stopBarPlay(){
+  clearInterval(barTimer); barTimer=null;
+  document.querySelectorAll('.bar-box').forEach(b=>b.classList.remove('playing'));
+  const btn=document.getElementById('barPlayBtn'); if(btn)btn.textContent='▶ Play bars';
+}
+function toggleBarPlay(){
+  if(barTimer){ stopBarPlay(); return; }
+  const boxes=document.querySelectorAll('.bar-box');
+  if(!boxes.length) return;
+  const bpm=+document.getElementById('songBpm').value||90;
+  const beats=curSong.beats||4;
+  barIdx=0; barBeat=0;
+  document.getElementById('barPlayBtn').textContent='⏸ Stop';
+  const step=()=>{
+    boxes.forEach((b,i)=>b.classList.toggle('playing',i===barIdx));
+    const dots=boxes[barIdx].querySelector('.dots');
+    dots.innerHTML='●'.repeat(barBeat)+'○'.repeat(Math.max(0,beats-1-barBeat));
+    click(barBeat===0);
+    barBeat++;
+    if(barBeat>=beats){ barBeat=0; barIdx++; if(barIdx>=boxes.length){ stopBarPlay(); } }
+  };
+  step();
+  barTimer=setInterval(step,60000/bpm);
+}
+
 function openSong(s){
   curSong=s; transposeBy=0;
   document.getElementById('songTitle').textContent=s.title;
   document.getElementById('songMeta').textContent=s.artist+(s.key?' · Key '+s.key:'');
   document.getElementById('songView').classList.remove('hidden');
-  renderSong(); document.getElementById('songView').scrollIntoView({behavior:'smooth'});
+  stopBarPlay(); renderSong(); renderBars(); document.getElementById('songView').scrollIntoView({behavior:'smooth'});
 }
-function closeSong(){ stopScroll(); document.getElementById('songView').classList.add('hidden'); }
-function transpose(n){ transposeBy+=n; renderSong(); }
+function closeSong(){ stopScroll(); stopBarPlay(); document.getElementById('songView').classList.add('hidden'); }
+function transpose(n){ transposeBy+=n; renderSong(); renderBars(); }
 function toggleScroll(){ scrollTimer?stopScroll():startScroll(); }
 function startScroll(){
   document.getElementById('scrollBtn').textContent='⏸ Auto-scroll';
