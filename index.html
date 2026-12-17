@@ -1,0 +1,275 @@
+<!DOCTYPE html>
+<html lang="my">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Guitar Toolbox — Chords, Tuner, Metronome</title>
+<style>
+  *{box-sizing:border-box} body{margin:0;font-family:system-ui,sans-serif;background:#111827;color:#E5E7EB}
+  header{padding:18px 16px 8px} h1{margin:0;font-size:24px} .sub{color:#9CA3AF;font-size:13px;margin-top:4px}
+  nav{display:flex;gap:8px;padding:12px 16px;position:sticky;top:0;background:#111827;z-index:5}
+  nav button{flex:1;padding:11px;border-radius:10px;border:1px solid #374151;background:#1F2937;color:#D1D5DB;font-weight:700;cursor:pointer}
+  nav button.active{background:#F59E0B;color:#111827;border-color:#F59E0B}
+  main{padding:4px 16px 40px;max-width:860px;margin:auto}
+  .card{background:#1F2937;border:1px solid #374151;border-radius:14px;padding:16px;margin:12px 0}
+  input[type=search]{width:100%;padding:12px;border-radius:10px;border:1px solid #374151;background:#111827;color:#fff;font-size:16px}
+  .song-item{padding:13px 4px;border-bottom:1px solid #374151;cursor:pointer}
+  .song-item b{font-size:17px}.song-item span{color:#9CA3AF;font-size:13px;display:block;margin-top:2px}
+  pre{white-space:pre-wrap;font-family:ui-monospace,Menlo,monospace;font-size:16px;line-height:1.75;background:#0B1120;padding:16px;border-radius:12px;overflow-x:auto}
+  .chord{color:#FBBF24;font-weight:800}
+  .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
+  .btn{padding:10px 16px;border-radius:10px;border:1px solid #374151;background:#374151;color:#fff;font-weight:700;cursor:pointer}
+  .btn.primary{background:#F59E0B;color:#111827;border-color:#F59E0B}
+  .big-note{font-size:84px;font-weight:900;text-align:center;line-height:1.1}
+  .cents{text-align:center;font-size:20px;color:#9CA3AF}
+  .meter{height:16px;background:#374151;border-radius:8px;position:relative;margin:18px 0;overflow:hidden}
+  .meter .center{position:absolute;left:50%;top:0;width:3px;height:100%;background:#fff}
+  .meter .needle{position:absolute;top:0;width:8px;height:100%;background:#F59E0B;border-radius:4px;transition:left .08s}
+  .strings{display:flex;gap:8px;justify-content:center;flex-wrap:wrap}
+  .strings button{width:52px;height:52px;border-radius:50%;border:1px solid #4B5563;background:#111827;color:#fff;font-weight:800;cursor:pointer}
+  .strings button.near{background:#065F46;border-color:#10B981}
+  input[type=range]{width:100%}
+  .bpm{font-size:72px;font-weight:900;text-align:center}
+  .beat-dots{display:flex;gap:12px;justify-content:center;margin:16px}
+  .beat-dots i{width:22px;height:22px;border-radius:50%;background:#374151}
+  .beat-dots i.on{background:#F59E0B}
+  .hidden{display:none}
+</style>
+</head>
+<body>
+<header><h1>🎸 Guitar Toolbox</h1><div class="sub">Chord songs · Tuner · Metronome</div></header>
+<nav>
+  <button id="tab-songs" class="active" onclick="showTab('songs')">Songs</button>
+  <button id="tab-tuner" onclick="showTab('tuner')">Tuner</button>
+  <button id="tab-metro" onclick="showTab('metro')">Metronome</button>
+</nav>
+<main>
+  <section id="view-songs">
+    <div class="card">
+      <input type="search" id="search" placeholder="Search song / artist…" oninput="renderList()">
+      <div id="songList"></div>
+    </div>
+    <div class="card hidden" id="songView">
+      <button class="btn" onclick="closeSong()">← Back</button>
+      <h2 id="songTitle"></h2><div class="sub" id="songMeta"></div>
+      <div class="row">
+        <span>Transpose:</span>
+        <button class="btn" onclick="transpose(-1)">−</button>
+        <b id="transposeVal">0</b>
+        <button class="btn" onclick="transpose(1)">+</button>
+        <button class="btn" id="scrollBtn" onclick="toggleScroll()">▶ Auto-scroll</button>
+      </div>
+      <pre id="songBody"></pre>
+    </div>
+  </section>
+
+  <section id="view-tuner" class="hidden">
+    <div class="card">
+      <div class="big-note" id="noteName">—</div>
+      <div class="cents" id="centsText">Microphone ခွင့်ပြုပြီး ကြိုးခတ်ပါ</div>
+      <div class="meter"><div class="center"></div><div class="needle" id="needle" style="left:50%"></div></div>
+      <div class="strings" id="stringBtns"></div>
+      <div class="row" style="justify-content:center;margin-top:18px">
+        <button class="btn primary" id="tunerBtn" onclick="toggleTuner()">Start Tuner</button>
+      </div>
+      <div class="sub" style="text-align:center">Standard tuning E A D G B e · အစိမ်းရောင် = နီးစပ်၊ needle အလယ် = in tune</div>
+    </div>
+  </section>
+
+  <section id="view-metro" class="hidden">
+    <div class="card">
+      <div class="bpm"><span id="bpmVal">90</span><span style="font-size:20px;color:#9CA3AF"> BPM</span></div>
+      <input type="range" id="bpm" min="40" max="220" value="90" oninput="setBpm(this.value)">
+      <div class="row" style="justify-content:center">
+        <button class="btn" onclick="setBpm(+bpmEl.value-5)">−5</button>
+        <button class="btn" onclick="tapTempo()">Tap</button>
+        <button class="btn" onclick="setBpm(+bpmEl.value+5)">+5</button>
+      </div>
+      <div class="row" style="justify-content:center">
+        <span>Beats:</span>
+        <select id="beats" onchange="buildDots()"><option>2</option><option>3</option><option selected>4</option><option>6</option></select>
+      </div>
+      <div class="beat-dots" id="dots"></div>
+      <div class="row" style="justify-content:center">
+        <button class="btn primary" id="metroBtn" onclick="toggleMetro()">▶ Start</button>
+      </div>
+    </div>
+  </section>
+</main>
+<script src="songs.js"></script>
+<script>
+function showTab(t){
+  ['songs','tuner','metro'].forEach(x=>{
+    document.getElementById('view-'+x).classList.toggle('hidden',x!==t);
+    document.getElementById('tab-'+x).classList.toggle('active',x===t);
+  });
+  if(t!=='tuner'&&tunerOn) toggleTuner();
+  if(t!=='metro'&&metroOn) toggleMetro();
+}
+/* ---------- Songs ---------- */
+let curSong=null, transposeBy=0, scrollTimer=null;
+function renderList(){
+  const q=document.getElementById('search').value.toLowerCase();
+  const el=document.getElementById('songList'); el.innerHTML='';
+  SONGS.filter(s=>(s.title+' '+s.artist).toLowerCase().includes(q)).forEach(s=>{
+    const d=document.createElement('div'); d.className='song-item';
+    d.innerHTML='<b></b><span></span>';
+    d.querySelector('b').textContent=s.title;
+    d.querySelector('span').textContent=s.artist+(s.key?' · Key '+s.key:'');
+    d.onclick=()=>openSong(s); el.appendChild(d);
+  });
+  if(!el.children.length) el.innerHTML='<div class="song-item">သီချင်း မရှိသေးပါ — image ပို့ပေးရင် text version ထည့်ပေးပါမယ်</div>';
+}
+const NOTES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+const FLAT={Db:'C#',Eb:'D#',Gb:'F#',Ab:'G#',Bb:'A#'};
+function shiftChord(ch,n){
+  return ch.replace(/^([A-G][#b]?)/,(m,root)=>{
+    const r=FLAT[root]||root; const i=NOTES.indexOf(r);
+    return i<0?m:NOTES[(i+n%12+12)%12];
+  }).replace(/\/([A-G][#b]?)/,(m,root)=>{
+    const r=FLAT[root]||root; const i=NOTES.indexOf(r);
+    return '/'+(i<0?root:NOTES[(i+n%12+12)%12]);
+  });
+}
+function renderSong(){
+  if(!curSong) return;
+  const body=curSong.body.replace(/\[([^\]]+)\]/g,(m,ch)=>{
+    const shown=transposeBy?shiftChord(ch,transposeBy):ch;
+    return '<span class="chord">'+shown+'</span>';
+  });
+  document.getElementById('songBody').innerHTML=body;
+  document.getElementById('transposeVal').textContent=(transposeBy>0?'+':'')+transposeBy;
+}
+function openSong(s){
+  curSong=s; transposeBy=0;
+  document.getElementById('songTitle').textContent=s.title;
+  document.getElementById('songMeta').textContent=s.artist+(s.key?' · Key '+s.key:'');
+  document.getElementById('songView').classList.remove('hidden');
+  renderSong(); document.getElementById('songView').scrollIntoView({behavior:'smooth'});
+}
+function closeSong(){ stopScroll(); document.getElementById('songView').classList.add('hidden'); }
+function transpose(n){ transposeBy+=n; renderSong(); }
+function toggleScroll(){ scrollTimer?stopScroll():startScroll(); }
+function startScroll(){
+  document.getElementById('scrollBtn').textContent='⏸ Auto-scroll';
+  scrollTimer=setInterval(()=>window.scrollBy(0,1),50);
+}
+function stopScroll(){
+  clearInterval(scrollTimer); scrollTimer=null;
+  const b=document.getElementById('scrollBtn'); if(b)b.textContent='▶ Auto-scroll';
+}
+renderList();
+/* ---------- Tuner ---------- */
+let audioCtx=null, analyser=null, tunerOn=false, stream=null, rafId=null;
+const STRINGS=[['E',82.41],['A',110],['D',146.83],['G',196],['B',246.94],['e',329.63]];
+const NOTE_NAMES=['C','C#','D','D#','E','F','F#','G','G#','A','A#','B'];
+STRINGS.forEach(([n])=>{
+  const b=document.createElement('button'); b.textContent=n; b.id='str-'+n;
+  document.getElementById('stringBtns').appendChild(b);
+});
+async function toggleTuner(){
+  if(tunerOn){
+    tunerOn=false; cancelAnimationFrame(rafId);
+    if(stream) stream.getTracks().forEach(t=>t.stop());
+    document.getElementById('tunerBtn').textContent='Start Tuner';
+    document.getElementById('noteName').textContent='—';
+    document.getElementById('centsText').textContent='ရပ်ထားပါတယ်';
+    return;
+  }
+  try{
+    stream=await navigator.mediaDevices.getUserMedia({audio:{echoCancellation:false,noiseSuppression:false,autoGainControl:false}});
+  }catch(e){
+    document.getElementById('centsText').textContent='Microphone ခွင့်ပြုချက် လိုပါတယ် (HTTPS page မှာ ဖွင့်ပါ)';
+    return;
+  }
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  const src=audioCtx.createMediaStreamSource(stream);
+  analyser=audioCtx.createAnalyser(); analyser.fftSize=4096;
+  src.connect(analyser); tunerOn=true;
+  document.getElementById('tunerBtn').textContent='Stop Tuner';
+  tuneLoop();
+}
+function autoCorrelate(buf,sampleRate){
+  let rms=0; for(let i=0;i<buf.length;i++) rms+=buf[i]*buf[i];
+  rms=Math.sqrt(rms/buf.length); if(rms<0.01) return -1;
+  let r1=0,r2=buf.length-1; const th=0.2;
+  for(let i=0;i<buf.length/2;i++) if(Math.abs(buf[i])<th){r1=i;break;}
+  for(let i=1;i<buf.length/2;i++) if(Math.abs(buf[buf.length-i])<th){r2=buf.length-i;break;}
+  buf=buf.slice(r1,r2);
+  const c=new Array(buf.length).fill(0);
+  for(let i=0;i<buf.length;i++) for(let j=0;j<buf.length-i;j++) c[i]+=buf[j]*buf[j+i];
+  let d=0; while(c[d]>c[d+1]) d++;
+  let maxVal=-1,maxPos=-1;
+  for(let i=d;i<buf.length;i++) if(c[i]>maxVal){maxVal=c[i];maxPos=i;}
+  let T0=maxPos;
+  const x1=c[T0-1],x2=c[T0],x3=c[T0+1];
+  const a=(x1+x3-2*x2)/2,b=(x3-x1)/2;
+  if(a) T0=T0-b/(2*a);
+  return sampleRate/T0;
+}
+function tuneLoop(){
+  if(!tunerOn) return;
+  const buf=new Float32Array(analyser.fftSize);
+  analyser.getFloatTimeDomainData(buf);
+  const freq=autoCorrelate(buf,audioCtx.sampleRate);
+  if(freq>50&&freq<500){
+    const midi=69+12*Math.log2(freq/440);
+    const nearest=Math.round(midi);
+    const cents=Math.round((midi-nearest)*100);
+    const name=NOTE_NAMES[((nearest%12)+12)%12];
+    document.getElementById('noteName').textContent=name;
+    document.getElementById('noteName').style.color=Math.abs(cents)<=5?'#10B981':'#E5E7EB';
+    document.getElementById('centsText').textContent=freq.toFixed(1)+' Hz · '+(cents>0?'+':'')+cents+' cents '+(Math.abs(cents)<=5?'✓ in tune':cents<0?'(တင်းပါ ↑)':'(လျှော့ပါ ↓)');
+    document.getElementById('needle').style.left='calc('+(50+Math.max(-50,Math.min(50,cents)))+'% - 4px)';
+    STRINGS.forEach(([n,f])=>{
+      document.getElementById('str-'+n).classList.toggle('near',Math.abs(1200*Math.log2(freq/f))<50);
+    });
+  }
+  rafId=requestAnimationFrame(tuneLoop);
+}
+/* ---------- Metronome ---------- */
+const bpmEl=document.getElementById('bpm');
+let metroOn=false, metroTimer=null, beatIdx=0, tapTimes=[];
+function setBpm(v){
+  v=Math.max(40,Math.min(220,Math.round(v)));
+  bpmEl.value=v; document.getElementById('bpmVal').textContent=v;
+  if(metroOn){ clearInterval(metroTimer); startMetroTimer(); }
+}
+function buildDots(){
+  const n=+document.getElementById('beats').value;
+  document.getElementById('dots').innerHTML='<i></i>'.repeat(n);
+}
+buildDots();
+function click(accent){
+  audioCtx=audioCtx||new (window.AudioContext||window.webkitAudioContext)();
+  const o=audioCtx.createOscillator(), g=audioCtx.createGain();
+  o.frequency.value=accent?1568:1047;
+  g.gain.setValueAtTime(0.5,audioCtx.currentTime);
+  g.gain.exponentialRampToValueAtTime(0.001,audioCtx.currentTime+0.07);
+  o.connect(g).connect(audioCtx.destination);
+  o.start(); o.stop(audioCtx.currentTime+0.08);
+}
+function tick(){
+  const dots=document.querySelectorAll('#dots i');
+  dots.forEach((d,i)=>d.classList.toggle('on',i===beatIdx));
+  click(beatIdx===0);
+  beatIdx=(beatIdx+1)%dots.length;
+}
+function startMetroTimer(){ metroTimer=setInterval(tick,60000/+bpmEl.value); }
+function toggleMetro(){
+  metroOn=!metroOn;
+  document.getElementById('metroBtn').textContent=metroOn?'⏸ Stop':'▶ Start';
+  if(metroOn){ beatIdx=0; tick(); startMetroTimer(); }
+  else { clearInterval(metroTimer); document.querySelectorAll('#dots i').forEach(d=>d.classList.remove('on')); }
+}
+function tapTempo(){
+  const now=performance.now();
+  tapTimes=tapTimes.filter(t=>now-t<2500); tapTimes.push(now);
+  if(tapTimes.length>1){
+    const avg=(tapTimes[tapTimes.length-1]-tapTimes[0])/(tapTimes.length-1);
+    setBpm(60000/avg);
+  }
+}
+</script>
+</body>
+</html>
