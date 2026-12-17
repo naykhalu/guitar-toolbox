@@ -41,12 +41,6 @@ Solo: [Am] [A7] [D] [D]
     title: "ရိုးရိုးအေးအေးကြီးကိုပဲချစ်နေမယ်",
     artist: "ဂရေဟမ် (ရေး - မဒင်)",
     key: "G (Beat: Go Go)",
-    bpm: 120,
-    beats: 4,
-    sections: [
-      { name: "Intro (KB)", bars: ["G","G","Em","Em","C","C","D","D"] },
-      { name: "Solo (Guitar)", bars: ["G","Bm","Em","C","D","G","Cm"] }
-    ],
     body: `Intro: [G] [G] [Em] [Em] [C] [C] [D] [D]
 
 [G]ကိုယ့်ရဲ့ခြေထောက်တွေ [Em]ဘယ်ကိုရောက်နေနေ [C][D]
