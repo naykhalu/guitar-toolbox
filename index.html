@@ -22,6 +22,9 @@
   .seg{display:inline-block;vertical-align:bottom}
   .seg .ch-top{display:block;color:#FBBF24;font-weight:800;font-size:15px;min-height:20px;line-height:20px;white-space:nowrap}
   .seg .ly{display:block;white-space:pre-wrap}
+  .chord-line{display:flex;gap:34px;flex-wrap:wrap;margin:0 0 14px}
+  .chord-line .ch-only{color:#FBBF24;font-weight:800;font-size:19px}
+  .chord-line .ch-label{color:#E5E7EB;font-weight:700;font-size:18px}
   .row{display:flex;gap:8px;align-items:center;flex-wrap:wrap;margin:10px 0}
   .btn{padding:10px 16px;border-radius:10px;border:1px solid #374151;background:#374151;color:#fff;font-weight:700;cursor:pointer}
   .btn.primary{background:#F59E0B;color:#111827;border-color:#F59E0B}
@@ -155,6 +158,12 @@ function renderSong(){
   const esc=t=>t.replace(/&/g,'&amp;').replace(/</g,'&lt;');
   const html=curSong.body.split('\n').map(line=>{
     if(!line.trim()) return '<div class="lyric-line">&nbsp;</div>';
+    const chordOnly=line.replace(/\[[^\]]+\]/g,'').replace(/^(Intro|Solo|Cho\s*\d*)\s*:/i,'').trim();
+    if(!chordOnly && line.includes('[')){
+      const label=(line.match(/^(Intro|Solo|Cho\s*\d*)\s*:/i)||[])[0]||'';
+      const chords=[...line.matchAll(/\[([^\]]+)\]/g)].map(m=>transposeBy?shiftChord(m[1],transposeBy):m[1]);
+      return '<div class="chord-line">'+(label?'<span class="ch-label">'+esc(label)+'</span>':'')+chords.map(c=>'<span class="ch-only">'+esc(c)+'</span>').join('')+'</div>';
+    }
     const parts=line.split(/\[([^\]]+)\]/);
     // parts: [text, chord, text, chord, text...]
     let out='<div class="lyric-line">';
