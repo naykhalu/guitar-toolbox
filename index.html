@@ -61,7 +61,7 @@
 </nav>
 <main>
   <section id="view-songs">
-    <div class="card">
+    <div class="card" id="listCard">
       <input type="search" id="search" placeholder="Search song / artist…" oninput="renderList()">
       <div id="songList"></div>
     </div>
@@ -227,10 +227,11 @@ function openSong(s){
   curSong=s; transposeBy=0;
   document.getElementById('songTitle').textContent=s.title;
   document.getElementById('songMeta').textContent=s.artist+(s.key?' · Key '+s.key:'');
+  document.getElementById('listCard').classList.add('hidden');
   document.getElementById('songView').classList.remove('hidden');
   stopBarPlay(); renderSong(); renderBars(); document.getElementById('songView').scrollIntoView({behavior:'smooth'});
 }
-function closeSong(){ stopScroll(); stopBarPlay(); document.getElementById('songView').classList.add('hidden'); }
+function closeSong(){ stopScroll(); stopBarPlay(); document.getElementById('songView').classList.add('hidden'); document.getElementById('listCard').classList.remove('hidden'); window.scrollTo(0,0); }
 function transpose(n){ transposeBy+=n; renderSong(); renderBars(); }
 function toggleScroll(){ scrollTimer?stopScroll():startScroll(); }
 function startScroll(){
