@@ -50,6 +50,11 @@
   .bar-box .dots{color:#9CA3AF;letter-spacing:6px;font-size:15px}
   .bar-box.playing{border-color:#F59E0B;background:#451A03}
   .bar-box .dots b{color:#F59E0B}
+
+  .ch-top,.ch-only{cursor:pointer}
+  #chordPop{position:fixed;inset:0;background:rgba(0,0,0,.55);display:flex;align-items:center;justify-content:center;z-index:50}
+  #chordPop .box{background:#1F2937;border:1px solid #374151;border-radius:16px;padding:18px 22px;text-align:center}
+  #chordPop h3{margin:0 0 8px;color:#FBBF24;font-size:26px}
 </style>
 </head>
 <body>
@@ -355,5 +360,6 @@ function tapTempo(){
   }
 }
 </script>
+<div id="chordPop" class="hidden" onclick="this.classList.add('hidden')"><div class="box"><h3 id="chordPopName"></h3><div id="chordPopSvg"></div><div style="color:#9CA3AF;font-size:13px;margin-top:6px">ပိတ်ရန် နှိပ်ပါ</div></div></div>
 </body>
 </html>
